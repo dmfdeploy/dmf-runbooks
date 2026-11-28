@@ -44,7 +44,7 @@ such as `python3.13`, in place of `python3`.
 python3 --version
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install ansible-core ansible-lint yamllint kubernetes
+python -m pip install ansible-core ansible-lint yamllint ruff==0.17.6 kubernetes
 ansible-galaxy collection install -r requirements.yml
 ```
 
@@ -63,6 +63,7 @@ active, before you push. They take about a minute together.
 ```bash
 yamllint playbooks/ roles/
 ansible-lint playbooks/ roles/ -p
+ruff check .
 for pb in playbooks/*.yml; do
   echo "=== syntax-check: $pb ==="
   ansible-playbook "$pb" --syntax-check
@@ -81,6 +82,7 @@ ansible-playbook tests/netbox-service-id-check.yml
 | --- | --- |
 | `yamllint` | A few seconds |
 | `ansible-lint` | About 20 seconds |
+| `ruff check .` | A few seconds |
 | Syntax check of every playbook | A few seconds |
 | `tests/tag-preservation.yml` | A few seconds |
 | The five fast `tests/l3-*` suites | A few seconds each |
@@ -125,12 +127,17 @@ when you change the harness. It takes a few seconds.
 ansible-playbook tests/harness/_smoke_test.yml
 ```
 
+Run `ruff check .` to check the function rules. For the policy, see
+[CODE-PRINCIPLES](https://github.com/dmfdeploy/dmfdeploy/blob/main/docs/CODE-PRINCIPLES.md).
+A required check fails a PR that raises the number of `# noqa` marks for those
+rules.
+
 ### What CI runs
 
 The `ci` workflow in `.github/workflows/ci.yml` has these jobs:
 
 - **`ansible`** installs the newest `ansible` package, then runs `yamllint`,
-  `ansible-lint`, the syntax check and `tests/tag-preservation.yml` from the fast
+  `ansible-lint`, `ruff check .`, the syntax check and `tests/tag-preservation.yml` from the fast
   checks.
 - **`l3-harness`** installs `ansible-core` and the `kubernetes` package, then
   runs the `l3-*` suites, `service-tag-patch-verified` and

@@ -547,7 +547,7 @@ def _check_one_switch_emit_file(path: Path) -> list[str]:
     return errors
 
 
-def _check_switch_outcome_marker() -> list[str]:
+def _check_switch_outcome_marker() -> list[str]:  # noqa: C901, PLR0912, PLR0915
     """Structural floor for the switch
     playbook's own structured outcome event (DMF_L3_SWITCH_OUTCOME, a
     vocabulary SEPARATE from DMF_L3_OUTCOME — see
@@ -837,7 +837,7 @@ def _check_one_purge_emit_file(path: Path) -> list[str]:
     return errors
 
 
-def _check_purge_outcome_marker() -> list[str]:
+def _check_purge_outcome_marker() -> list[str]:  # noqa: C901, PLR0912, PLR0915
     """umbrella #347 (Arc 2b, finalise-purge launcher) — the SAME structural
     floor as _check_switch_outcome_marker() above, for
     playbooks/finalise-purge.yml's own DMF_L3_PURGE_OUTCOME event. See that
@@ -1017,7 +1017,7 @@ def _check_purge_outcome_guard_position() -> list[str]:
     return errors
 
 
-def _check_purge_success_after_lock_release() -> list[str]:
+def _check_purge_success_after_lock_release() -> list[str]:  # noqa: C901
     """A POSITION check (umbrella #347), not just a presence check: within finalise-purge.yml's
     own outer block's `block:` list, the success-path
     `include_role: ... tasks_from: _emit_purge_outcome` (token: success) must
@@ -1118,7 +1118,7 @@ def _check_purge_success_after_lock_release() -> list[str]:
     return errors
 
 
-def _check_outcome_marker() -> list[str]:
+def _check_outcome_marker() -> list[str]:  # noqa: C901, PLR0912, PLR0915
     """dmfdeploy/dmfdeploy#332 — the SAME structural floor as
     _check_purge_outcome_marker(), for DMF_L3_OUTCOME: both sanctioned
     emission files exist and hold exactly one debug task named
@@ -1275,7 +1275,7 @@ def _check_outcome_guard_position(filename: str) -> list[str]:
     return errors
 
 
-def _check_playbook(filename: str, flow: str, *, outer_index: int = 0) -> list[str]:
+def _check_playbook(filename: str, flow: str, *, outer_index: int = 0) -> list[str]:  # noqa: C901, PLR0912
     """flow is one of 'launch', 'teardown', 'rollback', 'purge'.
 
     outer_index: which top-level task IS the outer gate-through-terminal

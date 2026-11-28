@@ -25,7 +25,7 @@ def _err(msg: str) -> dict:
     return {"ok": False, "error": msg}
 
 
-def l3_validate_topology_params(topology_params) -> dict:
+def l3_validate_topology_params(topology_params) -> dict:  # noqa: C901, PLR0912
     """Fail-closed structural validation of a ``topology_params`` object
     (schema_version 1). Returns ``{"ok": True}`` or
     ``{"ok": False, "error": "<reason>"}`` — never raises, so a task file
