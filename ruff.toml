@@ -1,3 +1,6 @@
+# Ruff would read notebooks, but the mark check in CI can't decode their JSON.
+extend-exclude = ["*.ipynb"]
+
 [lint]
 select = [
   # Blanket noqa comments, and noqa codes that no longer apply.

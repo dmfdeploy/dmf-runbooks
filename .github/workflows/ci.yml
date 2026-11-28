@@ -41,12 +41,12 @@ jobs:
           # The PR that adds this step also adds the first marks; later PRs can't add any.
           rc=0; git grep -q 'No new function-rule marks' HEAD^1 -- .github/workflows/ || rc=$?
           if [ "$rc" -eq 1 ]; then exit 0; elif [ "$rc" -ne 0 ]; then echo "::error::Can't read the base commit."; exit 1; fi
-          marks() { git grep -hoiE '#[[:space:]]*((ruff|flake8)[[:space:]]*:[[:space:]]*)?noqa[[:space:]]*:[^#]*' "$1" -- '*.py' | grep -oiE 'C901|PLR091[235]' | wc -l; }
+          marks() { git grep -hoiE '#[[:space:]]*((ruff|flake8)[[:space:]]*:[[:space:]]*)?noqa[[:space:]]*:[^#]*' "$1" -- '*.py' '*.pyi' '*.pyw' | grep -oiE 'C901|PLR091[235]' | wc -l; }
           if [ "$(marks HEAD)" -gt "$(marks HEAD^1)" ]; then
             echo "::error::This PR adds a # noqa mark for a function rule. Split or simplify the function instead, or say in the PR why the rule does not fit (docs/CODE-PRINCIPLES.md)."
             exit 1
           fi
-          if git grep -niE '#[[:space:]]*(ruff|flake8)[[:space:]]*:[[:space:]]*noqa[[:space:]]*([^:[:space:]]|$)' HEAD -- '*.py'; then
+          if git grep -niE '#[[:space:]]*(ruff|flake8)[[:space:]]*:[[:space:]]*noqa[[:space:]]*([^:[:space:]]|$)' HEAD -- '*.py' '*.pyi' '*.pyw'; then
             echo "::error::A file-wide noqa without rule codes hides every function in the file. Name the codes it needs."
             exit 1
           fi
