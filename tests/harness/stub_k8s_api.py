@@ -395,7 +395,7 @@ class StubK8sHandler(BaseHTTPRequestHandler):
 
     # -- verbs ---------------------------------------------------------
 
-    def do_GET(self):  # noqa: N802 - http.server naming convention
+    def do_GET(self):  # noqa: C901, N802 - http.server naming convention
         parsed = urlparse(self.path)
         path = parsed.path
         query = parse_qs(parsed.query)

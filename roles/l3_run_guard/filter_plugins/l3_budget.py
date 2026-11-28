@@ -900,7 +900,7 @@ def l3_helm_content_restores(pre_run_helm_surface: dict, current_helm_surface: d
     return out
 
 
-def l3_helm_readback_dirty(
+def l3_helm_readback_dirty(  # noqa: C901
     pre_run_helm_surface: dict,
     targeted_removals: list,
     readback_surface: dict,
