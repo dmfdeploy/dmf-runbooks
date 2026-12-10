@@ -9,7 +9,9 @@ dmf-infra set `runbook_url` to `prometheus_alert_runbook_base` plus an anchor.
 That variable points to this page. Each section covers one anchor. For most
 alerts the anchor is the lowercase alert name, and alerts that come in more
 than one severity share a section. Three anchors cover groups:
-`openbao-approle-rotation`, `openbao-token-revoker` and `secret-store-sealed`.
+`openbao-approle-rotation`, `openbao-token-revoker` and `secret-store-sealed`,
+which is the section for the alerts `SecretStoreSealed` and
+`SecretStoreUnreachable`.
 
 Two kinds of alert link elsewhere. `Watchdog` has no `runbook_url`.
 `AWXReplicaDivergence` links to the umbrella runbook `awx-operator-restart.md`.
@@ -136,8 +138,8 @@ Alerts: `SecretStoreSealed` and `SecretStoreUnreachable`.
 **What it means.** Both alerts come from the `secret-store-health` probe of the
 store's health endpoint, and both are `warning`. `SecretStoreSealed` fires when
 the endpoint answers status 503 for 2 minutes. That answer means the store is
-sealed. `SecretStoreUnreachable` fires when the probe fails for 5 minutes with
-no 503 answer, so the store did not answer at all.
+sealed. `SecretStoreUnreachable` fires when the probe fails for 5 minutes without
+a 503 answer. That covers other HTTP answers and TLS or connection failures.
 
 **What still works and what waits.** This comes from reading the code. No sealed
 install has shown it yet. Running workloads read Kubernetes Secrets, and no pod
@@ -149,8 +151,8 @@ sync's AppRole secret ID lasts 30 days, so a long seal can stop the sync.
 
 **Check first.** Read the state of the store pod in the `openbao` namespace:
 `kubectl -n openbao get pods`, then `kubectl -n openbao describe pod openbao-0`.
-The pod stays ready while the store is sealed, so a ready pod does not rule the
-alert out. `kubectl -n openbao logs openbao-0` shows the store's own messages.
+A sealed pod can stay ready, because its readiness check is a TCP check, so a
+ready pod does not rule the alert out. `kubectl -n openbao logs openbao-0` shows the store's own messages.
 
 **Recover.** No repository documents a tried recovery procedure for a sealed
 or unreachable store. The open work is
