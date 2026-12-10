@@ -159,9 +159,13 @@ A sealed pod can stay ready, because its readiness check is a TCP check, so a
 ready pod does not rule the alert out. `kubectl -n openbao logs openbao-0` shows the store's own messages.
 
 **Recover.** Seen once on a sandbox, 2026-12-10. The procedure was not tried
-on any other install type. You need the recovery package from the
-install and the bundle passphrase you set at install. Without the passphrase,
-this path is closed.
+on any other install type. You need the recovery package from the install and
+the bundle passphrase you set at install. Without the passphrase, this path is
+closed. You also need the launcher that made the install, still running. On
+2026-12-10, a newly started launcher held no component checkouts, **Manage**
+didn't fetch them, and the rerun was refused.
+[dmfdeploy/dmfdeploy#1143](https://github.com/dmfdeploy/dmfdeploy/issues/1143)
+tracks this.
 
 1. Unzip the recovery package. The launcher's **Backup file** field takes only
    the `.tar.age` file inside it.
