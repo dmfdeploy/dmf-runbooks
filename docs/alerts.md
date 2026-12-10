@@ -8,8 +8,8 @@ check first, and which recovery steps the repositories document.
 dmf-infra set `runbook_url` to `prometheus_alert_runbook_base` plus an anchor.
 That variable points to this page. Each section covers one anchor. For most
 alerts the anchor is the lowercase alert name, and alerts that come in more
-than one severity share a section. Two anchors cover groups:
-`openbao-approle-rotation` and `openbao-token-revoker`.
+than one severity share a section. Three anchors cover groups:
+`openbao-approle-rotation`, `openbao-token-revoker` and `secret-store-sealed`.
 
 Two kinds of alert link elsewhere. `Watchdog` has no `runbook_url`.
 `AWXReplicaDivergence` links to the umbrella runbook `awx-operator-restart.md`.
@@ -128,6 +128,33 @@ so the last two alerts stay quiet while the Deployment has zero replicas.
 document is the "Token revoker" section of
 `k3s-lab-bootstrap/roles/stack/operator/openbao/README.md` in dmf-infra. It
 describes the record, the fail-closed rule and the metrics.
+
+### `secret-store-sealed`
+
+Alerts: `SecretStoreSealed` and `SecretStoreUnreachable`.
+
+**What it means.** Both alerts come from the `secret-store-health` probe of the
+store's health endpoint, and both are `warning`. `SecretStoreSealed` fires when
+the endpoint answers status 503 for 2 minutes. That answer means the store is
+sealed. `SecretStoreUnreachable` fires when the probe fails for 5 minutes with
+no 503 answer, so the store did not answer at all.
+
+**What still works and what waits.** This comes from reading the code. No sealed
+install has shown it yet. Running workloads read Kubernetes Secrets, and no pod
+reads the store at start, so sign-in, the console, media function deploys, and the
+alarms are expected to keep working. Changes that read or write the store are
+expected to wait: most playbook reruns, upgrades in place, and password and
+AppRole rotation. The synced Secrets are refreshed from the store, and the
+sync's AppRole secret ID lasts 30 days, so a long seal can stop the sync.
+
+**Check first.** Read the state of the store pod in the `openbao` namespace:
+`kubectl -n openbao get pods`, then `kubectl -n openbao describe pod openbao-0`.
+The pod stays ready while the store is sealed, so a ready pod does not rule the
+alert out. `kubectl -n openbao logs openbao-0` shows the store's own messages.
+
+**Recover.** No repository documents a tried recovery procedure for a sealed
+or unreachable store. The open work is
+[dmfdeploy/dmfdeploy#1130](https://github.com/dmfdeploy/dmfdeploy/issues/1130).
 
 ## Host saturation
 
