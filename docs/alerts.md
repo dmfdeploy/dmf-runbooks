@@ -141,21 +141,58 @@ the endpoint answers status 503 for 2 minutes. That answer means the store is
 sealed. `SecretStoreUnreachable` fires when the probe fails for 5 minutes without
 a 503 answer. That covers other HTTP answers and TLS or connection failures.
 
-**What still works and what waits.** This comes from reading the code. No sealed
-install has shown it yet. Running workloads read Kubernetes Secrets, and no pod
-reads the store at start, so sign-in, the console, media function deploys, and the
-alarms are expected to keep working. Changes that read or write the store are
-expected to wait: most playbook reruns, upgrades in place, and password and
-AppRole rotation. The synced Secrets are refreshed from the store, and the
-sync's AppRole secret ID lasts 30 days, so a long seal can stop the sync.
+**What still works and what waits.** A sandbox test saw most of this once, on
+2026-12-10. With the store sealed, sign-in (including a fresh passkey sign-in),
+the console, and a media function deploy worked. A store-free playbook rerun
+(`150-blackbox.yml`) worked. The identity provider's playbook rerun
+(`110-authentik.yml`) failed at the store log-in, and its error doesn't say
+"sealed". An upgrade in place stopped at its first stage and changed nothing.
+The synced Secrets showed a sync error at their hourly refresh, and the
+workloads kept the Secrets they had. Not seen, so still expected from the
+code: other playbook reruns that read the store, and password and AppRole
+rotation. The sync's AppRole secret ID lasts 30 days, so a long seal can stop
+the sync.
 
 **Check first.** Read the state of the store pod in the `openbao` namespace:
 `kubectl -n openbao get pods`, then `kubectl -n openbao describe pod openbao-0`.
 A sealed pod can stay ready, because its readiness check is a TCP check, so a
 ready pod does not rule the alert out. `kubectl -n openbao logs openbao-0` shows the store's own messages.
 
-**Recover.** No repository documents a tried recovery procedure for a sealed
-or unreachable store. The open work is
+**Recover.** Seen once on a sandbox, 2026-12-10. The procedure was not tried
+on any other install type. You need the recovery package from the
+install and the bundle passphrase you set at install. Without the passphrase,
+this path is closed.
+
+1. Unzip the recovery package. The launcher's **Backup file** field takes only
+   the `.tar.age` file inside it.
+2. In the launcher, open **Manage**. Choose the `.tar.age` file, enter the
+   passphrase, and click **Restore & verify**. Wait for **Verified restore**.
+   Nothing on the cluster changes at this step.
+3. In **Rerun playbook**, enter
+   `dmf-infra/k3s-lab-bootstrap/playbooks/vertical-security/100-openbao.yml`
+   and click **Rerun playbook**. Don't click **Upgrade in place** or
+   **Teardown**.
+4. Watch the stream until it ends with success. In the test it took about two
+   minutes to unseal the store.
+
+The rerun is the whole store playbook. In the test, 1 of its 21 changes was the
+unseal, and 20 were rewrites of the store's policies. Whether any policy content
+changed was not checked.
+
+After the unseal, the alert cleared in about 45 seconds, and the token revoker
+scanned again. The synced Secrets recovered by themselves within about 8
+minutes.
+
+Keep the install's recovery package. A package downloaded after a **Manage**
+restore lacked the node address and the host map in the test.
+
+**Existing installs and the probe.** `SecretStoreSealed` needs the
+`secret-store-health` probe. To apply it to an existing install, run three
+playbooks: blackbox, prometheus, and
+`vertical-security/120-network-policies.yml`, which holds the probe's allow
+rule. With only two, the probe is refused.
+
+The open work is
 [dmfdeploy/dmfdeploy#1130](https://github.com/dmfdeploy/dmfdeploy/issues/1130).
 
 ## Host saturation
