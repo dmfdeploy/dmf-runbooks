@@ -192,12 +192,14 @@ playbooks: blackbox, prometheus, and
 `vertical-security/120-network-policies.yml`, which holds the probe's allow
 rule. With only two, the probe is refused.
 The three reruns need a dmf-infra checkout that contains
-dmfdeploy/dmf-infra#249. **Manage** reuses an existing checkout and has no
-control on its page to move it, so an install whose checkout is older can
-finish all three reruns without gaining the probe or the alert. To get a newer
-checkout, use a launcher release that contains that change. After the reruns,
-check that the `SecretStoreSealed` rule is listed in the monitoring rules and
-that the `secret-store-health` target appears in the monitoring targets.
+dmfdeploy/dmf-infra#249. The launcher reuses the checkouts it already holds,
+and **Manage** has no way to refresh them or choose a ref today, so an install
+made before that change gains the probe and the alert only when the launcher's
+checkout already contains it.
+[dmfdeploy/dmfdeploy#1143](https://github.com/dmfdeploy/dmfdeploy/issues/1143)
+tracks this. After the reruns, check that the `SecretStoreSealed` rule is
+listed in the monitoring rules and that the `secret-store-health` target
+appears in the monitoring targets.
 
 The open work is
 [dmfdeploy/dmfdeploy#1130](https://github.com/dmfdeploy/dmfdeploy/issues/1130).
