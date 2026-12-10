@@ -191,6 +191,13 @@ restore lacked the node address and the host map in the test.
 playbooks: blackbox, prometheus, and
 `vertical-security/120-network-policies.yml`, which holds the probe's allow
 rule. With only two, the probe is refused.
+The three reruns need a dmf-infra checkout that contains
+dmfdeploy/dmf-infra#249. **Manage** reuses an existing checkout and has no
+control on its page to move it, so an install whose checkout is older can
+finish all three reruns without gaining the probe or the alert. To get a newer
+checkout, use a launcher release that contains that change. After the reruns,
+check that the `SecretStoreSealed` rule is listed in the monitoring rules and
+that the `secret-store-health` target appears in the monitoring targets.
 
 The open work is
 [dmfdeploy/dmfdeploy#1130](https://github.com/dmfdeploy/dmfdeploy/issues/1130).
