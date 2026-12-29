@@ -276,11 +276,71 @@ prevent.
 
 ## The failed-rollback dead-end
 
-Separate from the coordinator/lock recovery above: a **failed rollback**
-can leave the facility permanently blocked through a circular set of
-refusals, with no sanctioned way out today. Observed live 2026-07-29
-(umbrella issue
-[#311](https://github.com/dmfdeploy/dmfdeploy/issues/311)):
+Separate from the coordinator and lock recovery earlier in this runbook: a **failed rollback**
+can leave the facility blocked through a circular set of refusals. The
+block does not last forever, and an administrator can lift it from the
+console. Umbrella issue
+[#311](https://github.com/dmfdeploy/dmfdeploy/issues/311) tracks this
+work.
+
+### How the block ends
+
+The console keeps its operations in memory. A stuck operation stops
+blocking the facility in any of these ways:
+
+- An administrator acknowledges it (see the next section). This is the
+  way to use.
+- The console restarts, because the operation store is empty afterward.
+- More than one hour passes after the operation last changed. The
+  console forgets the operation at its first check after that hour. In
+  practice, try the teardown again after the hour.
+
+### Acknowledge the blocking operation
+
+An administrator can lift the block with an audited action.
+
+In the console, the panel appears only after a teardown is refused:
+
+1. In the Finalise stage, select **Teardown** for the function, enter a
+   reason, and select **Confirm teardown**.
+2. The console refuses with "An earlier operation that was not confirmed
+   clean blocks this action." The form then shows **Blocking operation**
+   with its action, target, state, and operation ID.
+3. An administrator selects **Acknowledge operation**, enters a reason,
+   and selects **Acknowledge**. Other roles do not see the button.
+
+Through the API, send:
+
+```
+POST /api/operations/{operation_id}/acknowledge
+```
+
+with a JSON body that has a non-empty `reason`. The console checks the
+administrator role in the backend, using the role in effect for the
+session. A "view as" role that is lower than administrator is refused.
+
+The console refuses with `409` when:
+
+- the automation job for the operation is still running (`job-running`);
+- the console cannot read the job (`job-unreadable`);
+- the operation changed during the check (`state-changed`);
+- the operation is not blocking the facility (`not-dirty`).
+
+If the operation is already gone, the answer is `404`.
+
+On success, the console marks the operation `run_failed`, adds
+`detail=operator-acknowledged` to its error text, and tries to write an
+audit line with your reason. The audit line is best effort, as for the
+console's other writes.
+
+**The console does not check that the facility is clean.** Acknowledging
+only lifts the block. Tear the facility down before you deploy again.
+
+### How this was found
+
+The sequence below is the record of how the dead-end was found. It
+describes the console before the acknowledge action existed. Observed
+live 2026-07-29:
 
 1. A deploy operation errors into `failed_rollback_required`, auto-rollback
    triggers.
@@ -289,33 +349,30 @@ refusals, with no sanctioned way out today. Observed live 2026-07-29
 3. Catalog teardown → `409 facility-busy`, naming that stuck operation as
    the blocker.
 4. A manual rollback retry is accepted and runs, but it creates a **new**
-   operation and reaches `rollback_incomplete` — it does **not** clear the
+   operation and reaches `rollback_incomplete`. It does **not** clear the
    original stuck operation.
 5. Teardown retried → still `409 facility-busy`, same blocking operation.
 6. A direct workflow-template launch (bypassing the catalog endpoint) is
-   refused `409 use-catalog-endpoint` — the console's own policy redirects
+   refused `409 use-catalog-endpoint`. The console's own policy redirects
    back to the very catalog endpoint that is blocked.
 
-Every recovery route is either blocked by, or routes back into, the same
+Every recovery route was either blocked by, or routed back into, the same
 stuck operation. **Circular.**
 
-**Workaround found, and why it is not a fix:** restarting the console
-(`dmf-cms`) clears its **in-memory** operation store, which releases the
-advisory block and makes the normal catalog teardown reachable again. This
-works, but:
+### Restart the console as a last resort
 
-- it discards operation history for every other operation, not just the
+If you cannot acknowledge the operation, restarting the console
+(`dmf-cms`) clears its **in-memory** operation store. That releases the
+block and makes the normal catalog teardown reachable again. It has
+costs:
+
+- it discards the operation history of every operation, including the
   stuck one;
-- it is not discoverable — nothing in the `409` response tells an operator
-  this is the way out;
 - it treats what should be a persistent lifecycle state as if it were a
   cache.
 
-**This gap is OPEN.** There is no sanctioned, in-console clear-path for a
-failed rollback today; the console restart above is a workaround an
-operator can reach for, not a fix. Track resolution on umbrella issue
-[#311](https://github.com/dmfdeploy/dmfdeploy/issues/311) — do not treat
-this runbook as closing it.
+Use acknowledge first. Track the remaining work on umbrella issue
+[#311](https://github.com/dmfdeploy/dmfdeploy/issues/311).
 
 ## Field validations
 
