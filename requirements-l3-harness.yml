@@ -1,0 +1,9 @@
+# The collections that the l3-harness CI jobs need. The jobs don't download them: they copy
+# them from the dmf-init image that .github/workflows/ci.yml pins by digest, then check each
+# pin here against the copy. Keep these versions equal to the ones in requirements.yml and in
+# that image. A version that the image doesn't hold needs a new dmf-init image first.
+collections:
+  - name: ansible.posix
+    version: 2.2.2
+  - name: kubernetes.core
+    version: 6.6.0

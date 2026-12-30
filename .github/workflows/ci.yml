@@ -147,8 +147,38 @@ jobs:
         run: pip install "$K8S_PIN"
       - name: Assert the interpreter and ansible-core are the leg's pins
         run: python3 tests/scripts/assert_toolchain.py --python "${{ matrix.python }}" --core "$CORE_PIN"
-      - name: Install collections
-        run: ansible-galaxy collection install -r requirements.yml
+      - name: Copy the collections from the published dmf-init image
+        # The public collection index can be down, so this job doesn't download collections. It
+        # copies them from the dmf-init image, which dmf-init's own build checks against its pins.
+        env:
+          # Pinned by index digest; the tag is there for readers.
+          IMAGE: ghcr.io/dmfdeploy/dmf-init:0.6.0@sha256:a3105860e37dbc974bbd99ee1ab22f0e6e9d38ee4d85f5e8cb01faefb82134f8
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/collections"
+          cid="$(docker create "$IMAGE")"
+          docker cp "$cid:/usr/share/ansible/collections" "$dir"
+          docker rm "$cid"
+          export ANSIBLE_COLLECTIONS_PATH="$dir" ANSIBLE_COLLECTIONS_SCAN_SYS_PATH=false
+          # The pins in requirements-l3-harness.yml are the same as in requirements.yml.
+          python3 -c '
+          import yaml
+          def pins(path):
+              return {c["name"]: c["version"] for c in yaml.safe_load(open(path))["collections"]}
+          main = pins("requirements.yml")
+          diff = {n: v for n, v in pins("requirements-l3-harness.yml").items() if main.get(n) != v}
+          if diff:
+              raise SystemExit(f"requirements-l3-harness.yml differs from requirements.yml: {diff}")
+          '
+          # Each pin is in the copy at its version. With --offline, the step fails on a missing
+          # version or a different one, and nothing is downloaded.
+          ansible-galaxy collection install --offline -p "$dir" -r requirements-l3-harness.yml
+          # Each file that a pinned collection's manifest lists matches its checksum there. The check
+          # is internal: it can't show where the content came from.
+          # It runs before a playbook writes into the copy.
+          ansible-galaxy collection verify --offline -r requirements-l3-harness.yml
+          echo "ANSIBLE_COLLECTIONS_PATH=$dir" >> "$GITHUB_ENV"
+          echo "ANSIBLE_COLLECTIONS_SCAN_SYS_PATH=false" >> "$GITHUB_ENV"
       - name: l3-budget-logic
         run: ansible-playbook tests/l3-budget-logic.yml
       - name: l3-budget-self-demand
