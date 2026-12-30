@@ -7,6 +7,7 @@ collections:
   # (k3s-lab-bootstrap/ee/requirements.yml). ansible.utils is a dependency of
   # ansible.netcommon; it is pinned so the install cannot pick a release that
   # needs a newer core.
+  # Bump ansible.posix and kubernetes.core in requirements-l3-harness.yml too.
   - name: ansible.posix
     version: 2.2.2
   - name: ansible.netcommon
